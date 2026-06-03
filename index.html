@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Viana Charge | Energia Avançada</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Segoe UI', 'Poppins', 'Arial', system-ui, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    padding: 20px;
+  }
+
+  /* ===== FUNDO ANIMADO: PARTÍCULAS E ONDAS ===== */
+  canvas#particlesCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .animated-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(0, 255, 255, 0.02) 0px,
+      rgba(0, 255, 255, 0.02) 2px,
+      transparent 2px,
+      transparent 8px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Brilho pulsante global */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(0, 255, 255, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 0.1s ease;
+  }
+
+  /* ===== CARD PRINCIPAL ===== */
+  .charge-container {
+    position: relative;
+    z-index: 10;
+    background: rgba(8, 18, 28, 0.55);
+    backdrop-filter: blur(14px);
+    border-radius: 68px;
+    padding: 35px 30px 45px;
+    box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 255, 255, 0.2) inset, 0 0 18px rgba(0, 255, 255, 0.3);
+    transition: box-shadow 0.3s;
+    width: 100%;
+    max-width: 520px;
+    border: 1px solid rgba(0, 255, 255, 0.3);
+  }
+
+  h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #ffffff, #0ff, #2af);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 12px rgba(0, 255, 255, 0.5);
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  h1 span {
+    font-size: 2rem;
+    filter: drop-shadow(0 0 6px cyan);
+  }
+
+  /* ANEL CUSTOMIZADO */
+  .ring-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0 20px;
+    position: relative;
+  }
+
+  #anel {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: rgba(0, 30, 40, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 85px;
+    position: relative;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(0, 255, 255, 0.7), inset 0 0 20px rgba(0, 255, 255, 0.3);
+    backdrop-filter: blur(4px);
+    animation: pulseRing 2s infinite alternate;
+  }
+
+  /* círculo gradiente animado (borda giratória) */
+  #anel::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    right: -5px;
+    bottom: -5px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, cyan, #ff00cc, cyan, #00e0ff, cyan);
+    animation: rotateConic 4s linear infinite;
+    z-index: -1;
+    opacity: 0.8;
+    filter: blur(3px);
+  }
+
+  #anel::after {
+    content: "";
+    position: absolute;
+    top: 0px;
+    left: 0px;
+    right: 0px;
+    bottom: 0px;
+    border-radius: 50%;
+    background: #07161f;
+    z-index: -1;
+  }
+
+  @keyframes rotateConic {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes pulseRing {
+    0% {
+      transform: scale(1);
+      box-shadow: 0 0 15px cyan, inset 0 0 10px cyan;
+    }
+    100% {
+      transform: scale(1.02);
+      box-shadow: 0 0 35px cyan, inset 0 0 20px cyan;
+    }
+  }
+
+  .battery-icon {
+    filter: drop-shadow(0 0 12px cyan);
+    transition: transform 0.2s;
+    animation: iconFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes iconFloat {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+    100% { transform: translateY(0px); }
+  }
+
+  /* percentual moderno */
+  #pct {
+    font-size: 58px;
+    font-weight: 800;
+    font-family: 'Monaco', 'Courier New', monospace;
+    background: linear-gradient(135deg, #0ff, #7df9ff);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+    letter-spacing: 2px;
+    margin: 10px 0 15px;
+  }
+
+  .percentage-label {
+    font-size: 18px;
+    letter-spacing: 2px;
+    font-weight: 300;
+    color: #ccf5ff;
+    text-transform: uppercase;
+    background: rgba(0, 255, 255, 0.1);
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 40px;
+    backdrop-filter: blur(4px);
+  }
+
+  /* Barra de progresso avançada */
+  .progress-area {
+    margin-top: 10px;
+    width: 100%;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 34px;
+    background: rgba(0, 30, 40, 0.8);
+    border-radius: 60px;
+    border: 1px solid rgba(0, 255, 255, 0.5);
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5), 0 1px 2px rgba(0,255,255,0.2);
+    backdrop-filter: blur(2px);
+  }
+
+  #barra {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #0cf, #0af, #0cf);
+    box-shadow: 0 0 15px #0cf, inset 0 1px 2px rgba(255,255,255,0.4);
+    border-radius: 60px;
+    transition: width 0.08s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    position: relative;
+  }
+
+  /* Efeito de brilho deslizante na barra */
+  #barra::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 40px;
+    background: rgba(255, 255, 255, 0.5);
+    filter: blur(6px);
+    transform: skewX(-20deg);
+    animation: shineMove 2.2s infinite;
+  }
+
+  @keyframes shineMove {
+    0% { left: -60px; }
+    100% { left: 100%; }
+  }
+
+  /* botão de reset / controle */
+  .charge-controls {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    background: rgba(0, 20, 30, 0.7);
+    backdrop-filter: blur(8px);
+    border: 1px solid cyan;
+    color: cyan;
+    font-size: 1rem;
+    font-weight: bold;
+    padding: 10px 20px;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: 0.2s;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 1px;
+  }
+
+  .ctrl-btn:hover {
+    background: cyan;
+    color: #0a1a22;
+    box-shadow: 0 0 20px cyan;
+    transform: scale(1.02);
+    border-color: white;
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.96);
+  }
+
+  .status-text {
+    margin-top: 20px;
+    font-size: 0.85rem;
+    color: #8dd0e0;
+    background: rgba(0, 50, 60, 0.5);
+    border-radius: 30px;
+    padding: 5px 12px;
+    display: inline-block;
+    backdrop-filter: blur(4px);
+  }
+
+  footer {
+    font-size: 12px;
+    margin-top: 24px;
+    opacity: 0.6;
+    color: #5f9ea0;
+    letter-spacing: 0.5px;
+  }
+
+  @media (max-width: 500px) {
+    .charge-container {
+      padding: 25px 20px 35px;
+    }
+    h1 {
+      font-size: 1.6rem;
+    }
+    #anel {
+      width: 160px;
+      height: 160px;
+      font-size: 70px;
+    }
+    #pct {
+      font-size: 44px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particlesCanvas"></canvas>
+<div class="animated-bg"></div>
+
+<div class="charge-container">
+  <h1>
+    <span>⚡</span> VIANA CHARGE <span>🔋</span>
+  </h1>
+  
+  <div class="ring-wrapper">
+    <div id="anel">
+      <div class="battery-icon">⚡🔋</div>
+    </div>
+  </div>
+  
+  <div id="pct">0%</div>
+  <div class="percentage-label">NÍVEL DE ENERGIA</div>
+  
+  <div class="progress-area">
+    <div class="progress-track">
+      <div id="barra"></div>
+    </div>
+  </div>
+  
+  <div class="charge-controls">
+    <button class="ctrl-btn" id="btnReset">⟳ RECARREGAR</button>
+    <button class="ctrl-btn" id="btnPausePlay">⏸️ PAUSAR</button>
+  </div>
+  
+  <div class="status-text" id="statusMsg">
+    🔄 CARREGANDO AUTOMATICAMENTE...
+  </div>
+  <footer>⚡ CYBER CHARGE • TECNOLOGIA PULSANTE</footer>
+</div>
+
+<script>
+  (function() {
+    // Variáveis principais
+    let valor = 0;
+    let intervalo = null;
+    let isRunning = true;
+    let animationFrameId = null;
+    
+    // Elementos do DOM
+    const pctEl = document.getElementById("pct");
+    const barraEl = document.getElementById("barra");
+    const anelEl = document.getElementById("anel");
+    const statusMsg = document.getElementById("statusMsg");
+    const btnReset = document.getElementById("btnReset");
+    const btnPausePlay = document.getElementById("btnPausePlay");
+    
+    // Atualiza a interface (percentual e barra)
+    function atualizarUI() {
+      pctEl.innerHTML = valor + "%";
+      barraEl.style.width = valor + "%";
+      
+      // Muda a intensidade do brilho do anel conforme percentual
+      const intensity = 0.3 + (valor / 100) * 0.8;
+      anelEl.style.boxShadow = `0 0 ${15 + (valor * 0.3)}px rgba(0, 255, 255, ${intensity}), inset 0 0 ${10 + (valor * 0.2)}px cyan`;
+      
+      // Efeito de cor do texto do percentual de acordo com valor
+      if (valor >= 80) {
+        pctEl.style.textShadow = "0 0 28px #0ff, 0 0 12px #ff00cc";
+      } else if (valor >= 40) {
+        pctEl.style.textShadow = "0 0 20px #0ff";
+      } else {
+        pctEl.style.textShadow = "0 0 12px cyan";
+      }
+      
+      // Atualiza mensagem de status com base no valor e no estado
+      if (isRunning) {
+        if (valor >= 100) {
+          statusMsg.innerHTML = "✅ CARGA COMPLETA • MÁXIMO POTENCIAL ✅";
+        } else if (valor > 70) {
+          statusMsg.innerHTML = "⚡ CARGA QUASE TOTAL • ENERGIA ESTÁVEL ⚡";
+        } else if (valor > 30) {
+          statusMsg.innerHTML = "🔋 CARREGANDO • FLUXO NOMINAL 🔋";
+        } else {
+          statusMsg.innerHTML = "🌀 INICIANDO CARGA • CAPTAÇÃO ENERGÉTICA 🌀";
+        }
+      } else {
+        if (valor >= 100) {
+          statusMsg.innerHTML = "⏸️ PAUSADO • BATERIA NO MÁXIMO • RETOME PARA REINICIAR?";
+        } else {
+          statusMsg.innerHTML = `⏸️ CARGA PAUSADA EM ${valor}% • PRESSIONE PLAY ⏸️`;
+        }
+      }
+    }
+    
+    // Função de incremento (tick)
+    function tick() {
+      if (!isRunning) return;
+      
+      valor++;
+      if (valor > 100) {
+        valor = 0;   // Reinicia o ciclo automaticamente após 100%
+        // Notificação sutil de reciclagem (opcional)
+        if (typeof document !== "undefined") {
+          // Efeito rápido de flash no container
+          const container = document.querySelector('.charge-container');
+          if (container) {
+            container.style.transition = "box-shadow 0.1s";
+            container.style.boxShadow = "0 0 28px cyan, 0 0 0 2px cyan inset";
+            setTimeout(() => {
+              container.style.boxShadow = "0 25px 50px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 255, 255, 0.2) inset, 0 0 18px rgba(0, 255, 255, 0.3)";
+            }, 200);
+          }
+        }
+      }
+      atualizarUI();
+    }
+    
+    // Inicia o intervalo
+    function iniciarIntervalo() {
+      if (intervalo) clearInterval(intervalo);
+      intervalo = setInterval(tick, 100);  // 100ms como pedido, mas pode ser fluido
+    }
+    
+    // Parar completamente o intervalo
+    function pararIntervalo() {
+      if (intervalo) {
+        clearInterval(intervalo);
+        intervalo = null;
+      }
+    }
+    
+    // Alternar pause/play
+    function togglePausePlay() {
+      if (isRunning) {
+        // PAUSAR
+        isRunning = false;
+        pararIntervalo();
+        btnPausePlay.innerHTML = "▶️ RETOMAR";
+        btnPausePlay.style.background = "rgba(0, 100, 110, 0.8)";
+        statusMsg.innerHTML = `⏸️ CARGA INTERROMPIDA EM ${valor}% • PRESSIONE ▶️`;
+        // adiciona pequeno efeito no anel
+        anelEl.style.animationPlayState = "paused";
+        anelEl.style.filter = "grayscale(0.2)";
+      } else {
+        // RETOMAR
+        isRunning = true;
+        iniciarIntervalo();
+        btnPausePlay.innerHTML = "⏸️ PAUSAR";
+        btnPausePlay.style.background = "rgba(0, 20, 30, 0.7)";
+        statusMsg.innerHTML = `🔄 CARREGANDO • ${valor}% → 100%`;
+        anelEl.style.animationPlayState = "running";
+        anelEl.style.filter = "grayscale(0)";
+        // se já estiver no 100 e reiniciar, continua o fluxo (vai incrementar)
+        if (valor === 100) {
+          // Se estava pausado em 100%, ao retomar fará o próximo tick -> 0% (ciclo)
+          // Nada extra necessário
+        }
+      }
+      atualizarUI();
+    }
+    
+    // Reset (recarregar) redefine para 0 e garante que está rodando
+    function resetCharge() {
+      // Se estiver pausado, antes de resetar, forçamos o estado de execução ativo
+      if (!isRunning) {
+        // Despausa primeiro visualmente e depois seta
+        isRunning = true;
+        btnPausePlay.innerHTML = "⏸️ PAUSAR";
+        btnPausePlay.style.background = "rgba(0, 20, 30, 0.7)";
+        anelEl.style.animationPlayState = "running";
+        anelEl.style.filter = "grayscale(0)";
+        if (intervalo) clearInterval(intervalo);
+        iniciarIntervalo();
+      } else {
+        // se já está rodando, apenas reinicia o valor e mantém fluxo
+        if (intervalo) {
+          // reseta sem interromper o loop
+          clearInterval(intervalo);
+          valor = 0;
+          atualizarUI();
+          iniciarIntervalo();
+        } else {
+          valor = 0;
+          atualizarUI();
+          iniciarIntervalo();
+        }
+      }
+      // Garantia de valor zerado e UI consistente
+      valor = 0;
+      atualizarUI();
+      statusMsg.innerHTML = "⚡ RECARGA INICIADA • DO ZERO AO INFINITO ⚡";
+      // Extra: pequeno flash na barra
+      barraEl.style.transition = "width 0.1s cubic-bezier(0.2, 0.9, 0.4, 1.1)";
+      setTimeout(() => {
+        if (statusMsg) statusMsg.style.opacity = "1";
+      }, 50);
+    }
+    
+    // ========== FUNDO ANIMADO COM PARTÍCULAS ==========
+    function setupParticleSystem() {
+      const canvas = document.getElementById('particlesCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let particles = [];
+      
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+      }
+      
+      class Particle {
+        constructor() {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height;
+          this.size = Math.random() * 2.5 + 0.8;
+          this.speedX = (Math.random() - 0.5) * 0.5;
+          this.speedY = (Math.random() - 0.5) * 0.3 + 0.2;
+          this.color = `rgba(0, ${180 + Math.random() * 75}, 255, ${Math.random() * 0.4 + 0.2})`;
+          this.alpha = Math.random() * 0.5 + 0.2;
+        }
+        update() {
+          this.x += this.speedX;
+          this.y += this.speedY;
+          if (this.x < 0) this.x = width;
+          if (this.x > width) this.x = 0;
+          if (this.y < 0) this.y = height;
+          if (this.y > height) this.y = 0;
+        }
+        draw(ctx) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = "cyan";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+      
+      function initParticles(count) {
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          particles.push(new Particle());
+        }
+      }
+      
+      function animateParticles() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, width, height);
+        // gradiente de fundo muito sutil que se move
+        const grad = ctx.createLinearGradient(0, 0, width * 0.6, height);
+        grad.addColorStop(0, "rgba(0, 5, 15, 0.1)");
+        grad.addColorStop(1, "rgba(0, 20, 35, 0.1)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+        
+        for (let p of particles) {
+          p.update();
+          p.draw(ctx);
+        }
+        // adiciona algumas linhas de fluxo (opcional)
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(0, 255, 255, 0.08)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 8; i++) {
+          ctx.moveTo(0, (height * i) / 8 + (Date.now() * 0.2) % height);
+          ctx.lineTo(width, (height * i) / 8 + (Date.now() * 0.3) % height);
+          ctx.stroke();
+        }
+        
+        animationFrameId = requestAnimationFrame(animateParticles);
+      }
+      
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        initParticles(120);
+      });
+      resizeCanvas();
+      initParticles(140);
+      animateParticles();
+    }
+    
+    // mouse follow brilho
+    function addMouseGlow() {
+      document.addEventListener('mousemove', (e) => {
+        const x = (e.clientX / window.innerWidth) * 100;
+        const y = (e.clientY / window.innerHeight) * 100;
+        document.body.style.setProperty('--x', `${x}%`);
+        document.body.style.setProperty('--y', `${y}%`);
+      });
+    }
+    
+    // configurar eventos e iniciar sistema
+    function init() {
+      iniciarIntervalo();
+      atualizarUI();
+      
+      // Botões
+      btnReset.addEventListener('click', resetCharge);
+      btnPausePlay.addEventListener('click', togglePausePlay);
+      
+      // Efeitos extras: clique no anel também da reset? (opcional mas legal)
+      anelEl.addEventListener('dblclick', () => {
+        resetCharge();
+        // feedback visual
+        anelEl.style.transform = "scale(0.95)";
+        setTimeout(() => {
+          anelEl.style.transform = "";
+        }, 150);
+      });
+      
+      // Sistema de partículas
+      setupParticleSystem();
+      addMouseGlow();
+      
+      // Caso a página seja descarregada, cancelar animações
+      window.addEventListener('beforeunload', () => {
+        if (intervalo) clearInterval(intervalo);
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      });
+    }
+    
+    init();
+  })();
+</script>
+</body>
+</html>
